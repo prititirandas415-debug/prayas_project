@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRAYAS - Animal Rescue Dashboard</title>
+    <!-- SheetJS Library via CDN for Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #0284c7;
+            --primary-hover: #0369a1;
+            --secondary: #16a34a;
+            --secondary-hover: #15803d;
+            --background: #f0f4f8;
+            --surface: #ffffff;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --dark-panel: #1e293b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+            padding-bottom: 60px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Top Navbar */
+        .navbar {
+            background-color: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo-mock {
+            width: 32px;
+            height: 32px;
+            background: #222;
+            border-radius: 6px;
+        }
+
+        .brand-text h1 {
+            color: var(--text);
+            font-size: 1.2rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .brand-text p {
+            color: var(--text-light);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-btn.active, .nav-btn:hover {
+            background-color: #e0f2fe;
+            color: var(--primary);
+        }
+
+        /* Container setup */
+        .container {
+            max-width: 1200px;
+            margin: 25px auto;
+            padding: 0 20px;
+        }
+
+        /* Welcome Banner Card styled from image */
+        .welcome-banner {
+            background-color: var(--dark-panel);
+            color: white;
+            padding: 25px 30px;
+            border-radius: 16px;
+            margin-bottom: 25px;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .welcome-banner h2 {
+            font-size: 1.1rem;
+            font-weight: 400;
+            color: #94a3b8;
+            margin-bottom: 4px;
+        }
+
+        .welcome-banner h3 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 8px;
+        }
+
+        .welcome-banner .date-string {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .welcome-banner .ambulance-icon {
+            position: absolute;
+            right: 35px;
+            bottom: 25px;
+            font-size: 2.2rem;
+            opacity: 0.8;
+        }
+
+        /* Analytics Counters Row Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02), 0 2px 4px -1px rgba(0,0,0,0.01);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 125px;
+        }
+
+        .stat-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .stat-val {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        /* Dynamic Colors for Stat Icons based on type */
+        .icon-blue { background: #e0f2fe; color: #0284c7; }
+        .icon-purple { background: #f3e8ff; color: #a855f7; }
+        .icon-teal { background: #ccfbf1; color: #0d9488; }
+        .icon-orange { background: #ffedd5; color: #ea580c; }
+
+        /* Quick Action Section Header */
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 15px;
+        }
+
+        /* Action Launch Blocks from Image */
+        .action-row-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .action-block {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: left;
+            border: none;
+            width: 100%;
+        }
+
+        .action-block:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+        }
+
+        .action-circle-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .action-circle-icon.green-theme { background: #dcfce7; color: #16a34a; }
+        .action-circle-icon.blue-theme { background: #e0f2fe; color: #0284c7; }
+
+        .action-details h4 {
+            font-size: 1.05rem;
+            color: var(--text);
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .action-details p {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        /* Management Panel Block Windows */
+        .panel {
+            background: var(--surface);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+            margin-bottom: 30px;
+        }
+
+        .panel-title {
+            margin-bottom: 20px;
+            color: var(--text);
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Structured Buttons */
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+        .btn-secondary { background-color: var(--secondary); color: white; }
+        .btn-secondary:hover { background-color: var(--secondary-hover); }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-danger:hover { background-color: var(--danger-hover); }
+        .btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+
+        /* Tables */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background-color: #f8fafc; color: var(--text-light); font-weight: 600; }
+        .actions-cell { display: flex; gap: 8px; }
+
+        /* Alerts Component */
+        .alert-popup {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--secondary);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 3000;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .navbar { flex-direction: column; gap: 15px; text-align: center; }
+            .welcome-banner .ambulance-icon { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Unified Nav Header Menu -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <div class="brand-logo-mock"></div>
+            <div class="brand-text">
+                <h1>PRAYAS</h1>
+                <p>ANIMAL RESCUE</p>
+            </div>
+        </div>
+        <div class="nav-links">
+            <button id="btnNavDash" onclick="navigateTo('dashboardView')" class="nav-btn active">Dashboard</button>
+            <button id="btnNavForm" onclick="initiateNewRescueForm()" class="nav-btn">Start Rescue</button>
+            <button id="btnNavHist" onclick="navigateTo('historyView')" class="nav-btn">History</button>
+            <button onclick="exportToExcel()" class="nav-btn" style="color: var(--secondary);">Excel Report</button>
+        </div>
+    </nav>
+
+    <div class="container">
+
+        <!-- ================= MAIN CORE DASHBOARD CONTAINER BLOCK ================= -->
+        <div id="dashboardView" class="view-panel">
+            
+            <!-- Welcome Presentation Slate from image -->
+            <div class="welcome-banner">
+                <h2>Welcome to</h2>
+                <h3>PRAYAS Dashboard</h3>
+                <div class="date-string">
+                    <span>📅</span> <span id="currentDateDisplay">Friday, 26 June 2026</span>
+                </div>
+                <div class="ambulance-icon">🚑</div>
+            </div>
+
+            <!-- Auto Counting Summary Metrics Dashboard Row -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon icon-blue">📊</div>
+                    <div>
+                        <div class="stat-val" id="metricTotal">0</div>
+                        <div class="stat-label">Total Rescues</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-purple">⏳</div>
+                    <div>
+                        <div class="stat-val" id="metricToday">0</div>
+                        <div class="stat-label">Today's Rescues</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-teal">📍</div>
+                    <div>
+                        <div class="stat-val" id="metricSpot">0</div>
+                        <div class="stat-label">On Spot</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-orange">📞</div>
+                    <div>
+                        <div class="stat-val" id="metricCall">0</div>
+                        <div class="stat-label">On Call</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-title">Quick Actions</div>
+            
+            <!-- Quick Action Route Triggers Layout Grid -->
+            <div class="action-row-grid">
+                <button onclick="initiateNewRescueForm()" class="action-block">
+                    <div class="action-circle-icon green-theme">＋</div>
+                    <div class="action-details">
+                        <h4>Start Rescue</h4>
+                        <p>Log a new animal rescue operation</p>
+                    </div>
+                </button>
+                
+                <button onclick="navigateTo('historyView')" class="action-block">
+                    <div class="action-circle-icon blue-theme">📋</div>
+                    <div class="action-details">
+                        <h4>Rescue History</h4>
+                        <p>View all past rescue operations</p>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= RESCUE SYSTEM FORM VIEW MODULE ================= -->
+        <div id="formView" class="view-panel hidden">
+            <div class="panel">
+                <h3 class="panel-title" id="formTitle">New Rescue Record</h3>
+                <form id="rescueForm">
+                    <input type="hidden" id="editIndex" value="">
+                    
+                    <div class="form-group">
+                        <label for="rescueId">Rescue ID (Paste Manually)</label>
+                        <input type="text" id="rescueId" class="form-control" required placeholder="e.g. RES-8830">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="treatmentMode">Treatment Option</label>
+                        <select id="treatmentMode" class="form-control" required onchange="handleTreatmentModeChange()">
+                            <option value="">-- Select Option --</option>
+                            <option value="On Call Treatment">On Call Treatment</option>
+                            <option value="On Spot Treatment">On Spot Treatment</option>
+                            <option value="Not Available">Not Available</option>
+                        </select>
+                    </div>
+
+                    <!-- Conditional Section: On Call Elements -->
+                    <div id="onCallFields" class="form-group hidden">
+                        <label for="remark">Remark</label>
+                        <textarea id="remark" class="form-control" rows="3" placeholder="Enter on call tracking advice details..."></textarea>
+                    </div>
+
+                    <!-- Conditional Section: On Spot Elements -->
+                    <div id="onSpotFields" class="hidden">
+                        <div class="form-group">
+                            <label for="startMeter">Bike Starting Meter</label>
+                            <input type="number" id="startMeter" class="form-control" placeholder="0" oninput="calculateDistance()">
+                        </div>
+                        <div class="form-group">
+                            <label for="endMeter">Bike Ending Meter</label>
+                            <input type="number" id="endMeter" class="form-control" placeholder="0" oninput="calculateDistance()">
+                        </div>
+                        <div class="form-group">
+                            <label>Distance Calculated Automatically (km)</label>
+                            <input type="text" id="distanceCalculated" class="form-control" readonly style="background-color: #f1f5f9; font-weight: bold;">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="condition">Condition</label>
+                            <select id="condition" class="form-control" onchange="handleConditionChange()">
+                                <option value="">-- Select Condition --</option>
+                                <option value="Dead">Dead</option>
+                                <option value="Not Found">Not Found</option>
+                                <option value="Treatment">Treatment</option>
+                            </select>
+                        </div>
+
+                        <!-- Sub-Conditional Viewport Block: Condition Matrix -->
+                        <div id="treatmentFields" class="hidden">
+                            <div class="form-group">
+                                <label for="treatmentType">Treatment Type</label>
+                                <select id="treatmentType" class="form-control" onchange="handleTreatmentTypeChange()">
+                                    <option value="">-- Select Treatment --</option>
+                                    <option value="Bandage">Bandage</option>
+                                    <option value="Medicine">Medicine</option>
+                                    <option value="Rescue">Rescue</option>
+                                </select>
+                            </div>
+
+                            <!-- Tertiary Sub-Conditional: Medicine Layout selection -->
+                            <div id="medicineFields" class="form-group hidden">
+                                <label for="medicineType">Medicine Type</label>
+                                <select id="medicineType" class="form-control">
+                                    <option value="">-- Select Medicine Type --</option>
+                                    <option value="Antibiotic">Antibiotic</option>
+                                    <option value="Pain Relief">Pain Relief</option>
+                                    <option value="Antiseptic">Antiseptic</option>
+                                    <option value="Injection">Injection</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 25px; display: flex; gap: 10px;">
+                        <button type="submit" class="btn btn-secondary" id="submitBtn">Complete Rescue</button>
+                        <button type="button" class="btn btn-danger" onclick="navigateTo('dashboardView')">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ================= RECOVERY HISTORY REGISTRY BOARD VIEW ================= -->
+        <div id="historyView" class="view-panel hidden">
+            <div class="panel">
+                <div class="panel-title">
+                    <span>Rescue Tracking History Logs</span>
+                    <button onclick="exportToExcel()" class="btn btn-secondary btn-sm" style="background-color: #047857;">Export directly to Excel</button>
+                </div>
+                
+                <div class="form-group" style="max-width: 360px;">
+                    <input type="text" id="searchId" class="form-control" placeholder="Search by Rescue ID string..." oninput="renderHistoryTable()">
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rescue ID</th>
+                                <th>Mode Option</th>
+                                <th>Calculated Distance</th>
+                                <th>Condition</th>
+                                <th>Treatment & Actions Info</th>
+                                <th>Date/Time Timestamp</th>
+                                <th>Data Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <!-- Dynamic Local Storage Array entries go here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ================= SYSTEM CORE LOGIC HANDLERS ================= -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            initializeDashboardEngine();
+        });
+
+        function initializeDashboardEngine() {
+            // Compute real-time localized dates formatted similarly to the reference frame image
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDateDisplay').innerText = new Date().toLocaleDateString('en-US', options);
+            recalculateMetrics();
+        }
+
+        // --- View Router Controller Execution ---
+        function navigateTo(viewId) {
+            document.querySelectorAll('.view-panel').forEach(view => view.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(viewId).classList.remove('hidden');
+            
+            if(viewId === 'dashboardView') {
+                document.getElementById('btnNavDash').classList.add('active');
+                recalculateMetrics();
+            } else if(viewId === 'formView') {
+                document.getElementById('btnNavForm').classList.add('active');
+            } else if(viewId === 'historyView') {
+                document.getElementById('btnNavHist').classList.add('active');
+                renderHistoryTable();
+            }
+        }
+
+        function initiateNewRescueForm() {
+            document.getElementById('rescueForm').reset();
+            document.getElementById('editIndex').value = "";
+            document.getElementById('formTitle').innerText = "New Rescue Operation Form";
+            document.getElementById('submitBtn').innerText = "Complete Rescue";
+            resetConditionalUI();
+            navigateTo('formView');
+        }
+
+        // --- Metric Analyzer Calculations Engine ---
+        function recalculateMetrics() {
+            const records = JSON.parse(localStorage.getItem('rescueRecords')) || [];
+            const todayStr = new Date().toLocaleDateString();
+            
+            let todayCount = 0;
+            let onSpotCount = 0;
+            let onCallCount = 0;
+
+            records.forEach(r => {
+                // Parse out localization timestamp match checks
+                if(r.pureDate === todayStr) todayCount++;
+                if(r.treatmentMode === 'On Spot Treatment') onSpotCount++;
+                if(r.treatmentMode === 'On Call Treatment') onCallCount++;
+            });
+
+            document.getElementById('metricTotal').innerText = records.length;
+            document.getElementById('metricToday').innerText = todayCount;
+            document.getElementById('metricSpot').innerText = onSpotCount;
+            document.getElementById('metricCall').innerText = onCallCount;
+        }
+
+        // --- Conditional Interface Configurations ---
+        function resetConditionalUI() {
+            ['onCallFields', 'onSpotFields', 'treatmentFields', 'medicineFields'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+        }
+
+        function handleTreatmentModeChange() {
+            resetConditionalUI();
+            const mode = document.getElementById('treatmentMode').value;
+            if (mode === 'On Call Treatment') {
+                document.getElementById('onCallFields').classList.remove('hidden');
+            } else if (mode === 'On Spot Treatment') {
+                document.getElementById('onSpotFields').classList.remove('hidden');
+            }
+        }
+
+        function handleConditionChange() {
+            document.getElementById('treatmentFields').classList.add('hidden');
+            document.getElementById('medicineFields').classList.add('hidden');
+            const condition = document.getElementById('condition').value;
+            if (condition === 'Treatment') {
+                document.getElementById('treatmentFields').classList.remove('hidden');
+            }
+        }
+
+        function handleTreatmentTypeChange() {
+            document.getElementById('medicineFields').classList.add('hidden');
+            const type = document.getElementById('treatmentType').value;
+            if (type === 'Medicine') {
+                document.getElementById('medicineFields').classList.remove('hidden');
+            }
+        }
+
+        function calculateDistance() {
+            const start = parseFloat(document.getElementById('startMeter').value) || 0;
+            const end = parseFloat(document.getElementById('endMeter').value) || 0;
+            const diff = end - start;
+            document.getElementById('distanceCalculated').value = diff >= 0 ? diff + " km" : "Invalid Meter Input Range";
+        }
+
+        // --- Persistent Layer Core Processing Logic (CRUD Operations) ---
+        document.getElementById('rescueForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            let records = JSON.parse(localStorage.getItem('rescueRecords')) || [];
+            const editIndex = document.getElementById('editIndex').value;
+            
+            const mode = document.getElementById('treatmentMode').value;
+            const start = parseFloat(document.getElementById('startMeter').value) || 0;
+            const end = parseFloat(document.getElementById('endMeter').value) || 0;
+            const condition = document.getElementById('condition').value;
+            const treatmentType = document.getElementById('treatmentType').value;
+
+            const recordData = {
+                rescueId: document.getElementById('rescueId').value.trim(),
+                riderId: "System Operational Rider",
+                treatmentMode: mode,
+                remark: mode === 'On Call Treatment' ? (document.getElementById('remark').value.trim() || 'N/A') : 'N/A',
+                startMeter: mode === 'On Spot Treatment' ? start : 'N/A',
+                endMeter: mode === 'On Spot Treatment' ? end : 'N/A',
+                distance: mode === 'On Spot Treatment' ? (end - start) : 'N/A',
+                condition: mode === 'On Spot Treatment' ? condition : 'N/A',
+                treatmentType: (mode === 'On Spot Treatment' && condition === 'Treatment') ? treatmentType : 'N/A',
+                medicineType: (mode === 'On Spot Treatment' && condition === 'Treatment' && treatmentType === 'Medicine') ? document.getElementById('medicineType').value : 'N/A',
+                timestamp: editIndex !== "" ? records[editIndex].timestamp : new Date().toLocaleString(),
+                pureDate: editIndex !== "" ? records[editIndex].pureDate : new Date().toLocaleDateString()
+            };
+
+            if (editIndex !== "") {
+                records[editIndex] = recordData;
+            } else {
+                records.push(recordData);
+            }
+
+            localStorage.setItem('rescueRecords', JSON.stringify(records));
+            triggerUINotification(editIndex !== "" ? "Rescue Entry updated successfully!" : "Rescue operation saved successfully!");
+            navigateTo('historyView');
+        });
+
+        function triggerUINotification(msg) {
+            const popup = document.createElement('div');
+            popup.className = 'alert-popup';
+            popup.innerText = msg;
+            document.body.appendChild(popup);
+            setTimeout(() => popup.remove(), 2500);
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('historyTableBody');
+            let records = JSON.parse(localStorage.getItem('rescueRecords')) || [];
+            const filterQuery = document.getElementById('searchId').value.toLowerCase();
+            
+            tbody.innerHTML = '';
+            
+            // Loop backward through array tracking to order items newest first
+            for (let i = records.length - 1; i >= 0; i--) {
+                const r = records[i];
+                if(filterQuery && !r.rescueId.toLowerCase().includes(filterQuery)) continue;
+
+                let explicitDetails = 'N/A';
+                if(r.treatmentMode === 'On Call Treatment') explicitDetails = r.remark;
+                if(r.treatmentMode === 'On Spot Treatment') {
+                    explicitDetails = r.condition === 'Treatment' ? `${r.treatmentType} → ${r.medicineType}` : r.condition;
+                }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${r.rescueId}</strong></td>
+                    <td>${r.treatmentMode}</td>
+                    <td>${r.distance !== 'N/A' ? r.distance + ' km' : 'N/A'}</td>
+                    <td>${r.condition}</td>
+                    <td>${explicitDetails}</td>
+                    <td><small>${r.timestamp}</small></td>
+                    <td class="actions-cell">
+                        <button onclick="editRescueRecord(${i})" class="btn btn-primary btn-sm">Edit</button>
+                        <button onclick="deleteRescueRecord(${i})" class="btn btn-danger btn-sm">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        function deleteRescueRecord(idx) {
+            if(confirm("Confirm option entry deletion permanently from your local sandbox storage?")) {
+                let records = JSON.parse(localStorage.getItem('rescueRecords')) || [];
+                records.splice(idx, 1);
+                localStorage.setItem('rescueRecords', JSON.stringify(records));
+                renderHistoryTable();
+            }
+        }
+
+        function editRescueRecord(idx) {
+            let records = JSON.parse(localStorage.getItem('rescueRecords')) || [];
+            const data = records[idx];
+            
+            navigateTo('formView');
+            
+            document.getElementById('formTitle').innerText = `Edit Entry Log Data (${data.rescueId})`;
+            document.getElementById('submitBtn').innerText = "Update Record Logs";
+            document.getElementById('editIndex').value = idx;
+            
+            document.getElementById('rescueId').value = data.rescueId;
+            document.getElementById('treatmentMode').value = data.treatmentMode;
+            handleTreatmentModeChange();
+
+            if (data.treatmentMode === 'On Call Treatment') {
+                document.getElementById('remark').value = data.remark;
+            } else if (data.treatmentMode === 'On Spot Treatment') {
+                document.getElementById('startMeter').value = data.startMeter;
+                document.getElementById('endMeter').value = data.endMeter;
+                calculateDistance();
+                document.getElementById('condition').value = data.condition;
+                handleConditionChange();
+                
+                if (data.condition === 'Treatment') {
+                    document.getElementById('treatmentType').value = data.treatmentType;
+                    handleTreatmentTypeChange();
+                    if (data.treatmentType === 'Medicine') {
+                        document.getElementById('medicineType').value = data.medicineType;
+                    }
+                }
+            }
+        }
+
+        // --- SheetJS Data Transformation System Engine ---
+        function exportToExcel() {
+            const records = JSON.parse(localStorage.getItem('rescueRecords')) || [];
+            if (records.length === 0) {
+                alert("The operations data index list is empty. Add entries before building spreadsheets.");
+                return;
+            }
+
+            const parsedRows = records.map(r => ({
+                "Rescue ID": r.rescueId,
+                "Rider ID": r.riderId,
+                "Treatment Mode": r.treatmentMode,
+                "Remark": r.remark,
+                "Start Meter": r.startMeter,
+                "End Meter": r.endMeter,
+                "Distance": r.distance,
+                "Condition": r.condition,
+                "Treatment Type": r.treatmentType,
+                "Medicine Type": r.medicineType,
+                "Timestamp": r.timestamp
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(parsedRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "PRAYAS Registry Logs");
+            
+            XLSX.writeFile(wb, `PRAYAS_Rescue_Data_${new Date().toISOString().slice(0,10)}.xlsx`);
+        }
+    </script>
+</body>
+</html>
